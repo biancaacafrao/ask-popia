@@ -1,2 +1,29 @@
 # ask-popia
 Basic RAG system from scratch: ask questions about South Africa's POPIA and get answers that cite the relevant sections.
+
+> **Disclaimer:** This is a personal, educational project. It is **not legal advice**. Answers may be incomplete or wrong; always check the cited source documents and consult a qualified professional for compliance decisions.
+
+## Source documents
+
+The corpus currently contains a single document: the **Protection of Personal Information Act 4 of 2013**, stored in `data/raw/`.
+
+| | |
+|---|---|
+| **Document** | Protection of Personal Information Act 4 of 2013 |
+| **Version** | As enacted: Government Gazette No. 37067, 26 November 2013 |
+| **Source** | [gov.za](https://www.gov.za/sites/default/files/gcis_document/201409/3706726-11act4of2013protectionofpersonalinforcorrect.pdf) ([document page](https://www.gov.za/documents/protection-personal-information-act)) |
+| **Downloaded** | 30 November 2026 |
+| **Last checked for amendments** | 30 November 2026: no amending Act found |
+
+Official legislation is not subject to copyright in South Africa (section 12(8)(a) of the Copyright Act), so the PDF is committed to this repository.
+
+### Keeping it up to date
+
+The PDF is the Act as originally published, not a consolidated version. To check whether its text has since been amended, see:
+
+- [lawlibrary.org.za](https://lawlibrary.org.za/akn/za/act/2013/4/eng@2013-11-26) (Laws.Africa): versions of the Act over time, with amendments applied
+- [Acts Online](https://www.acts.co.za/protection_of_personal_informa): amendments and related notices
+
+Regulations, exemptions and Information Regulator notices made under the Act (e.g. the 2018 Regulations and later amendments to them) do not change the Act's text, and are **not yet included** in the corpus.
+
+When you re-check, update the dates in the table above.

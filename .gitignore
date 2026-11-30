@@ -225,3 +225,5 @@ __marimo__/
 
 # custom
 popia_corpus/
+# Downloaded POPIA documents (re-download with extract_popia_documents.py)
+popia_corpus/
