@@ -31,7 +31,7 @@ for i in range(doc.page_count):
 | 0 | cover | Gazette cover: notice that the President assented, "AIDS HELPLINE" footer | No |
 | 1 | 2 | Long title ("ACT To promote…") and **Preamble** | ? (see below) |
 | 2–5 | 4–10 | **Table of contents**: list of chapter and section titles | No (decided) |
-| 6–54 | 12–106 | **The Act itself**: sections 1 to 115 | Yes |
+| 6–54 | 12–106 | **The Act itself**: sections 1 to 115. ⚠️ Page 6 **starts with the last TOC lines** (`… SCHEDULE / Laws amended by section 110`) before `CHAPTER 1` | Yes, from `CHAPTER 1` on page 6 |
 | 9 | 17 | **Afrikaans page** (the only one) | No |
 | 55–75 | 108–148 | **Schedule**: amendments to other Acts (Public Protector Act, PAIA, National Credit Act…) | No (decided) |
 
@@ -51,7 +51,26 @@ GOVERNMENT GAZETTE, 26 November 2013
 Act No. 4 of 2013
 Protection of Personal Information Act, 2013
 ```
-Body pages also **end with a column of margin line numbers** (`5 10 15 … 55`, one per line). In the TOC these appear in the *middle* of the text. They'll show up in chunks as stray numbers unless removed.
+Body pages also end with a **footer**: the **Gazette page number again**, followed by a **column of margin line numbers** (`5 10 15 … 55`, one per line), e.g. page 30 ends `…Promotion of / 58 / 5 / 10 / … / 50`. In the TOC the line numbers appear in the *middle* of the text. They'll show up in chunks as stray numbers unless removed.
+
+Page 1 also has extra noise before the long title: a "GENERAL EXPLANATORY NOTE" about bold and underlined words, with stray `[` and `]` lines. The content starts at `ACT`.
+
+### Header and footer rules: verified
+
+Checked on every page with `scratch/page_checker.py` (73 of 76 pages pass both checks):
+
+- **Header check:** line 0 is all digits (the Gazette page number) and lines 1–4 exactly match the 4 header lines above.
+- **Footer check:** walk backwards from the last line while lines are all digits; the result must be exactly `[page number, 5, 10, 15, …]`. An exact match also catches a real line of text that happens to be a bare number just above the footer.
+
+| Page | Result | Why | Plan |
+|---|---|---|---|
+| 0 | Header and footer fail | Cover page | Drop |
+| 1 | Footer fails | **No footer at all**: no page number or line numbers at the bottom; the last line is `(Assented to 19 November 2013)` | Keep: remove the header, leave the end alone |
+| 9 | Header fails | Afrikaans (`Wet No. 4 van 2013`) | Drop |
+
+Notes:
+- **Schedule pages (55–75)** have a footer with **only the page number**, no line numbers. The check accepts this shape. They're dropped anyway.
+- **Conclusion:** for every page being kept, removing the first 5 lines is safe, and removing the trailing number block is safe (on page 1 there is nothing to remove).
 
 ### Section structure
 A section looks like this in the extracted text: a **title line**, then **number, full stop, optional subsection**:
@@ -70,6 +89,7 @@ Conflict of interest
 - **Hyphenated line breaks**: ~24 places like `ex-\npedient`.
 - **Split headings**: `P\nARLIAMENT` (drop cap on page 2).
 - **Smart quotes**: definitions use `‘‘ ’’` (two single quotes), not `"`.
+- **Missing spaces**: e.g. `thisAct` (page 54). Probably rare; worth knowing about but not fixing.
 
 ### Traps for pattern matching
 - Searching for `CHAPTER 1` also matches `CHAPTER 10` and `CHAPTER 11`. Match whole words or numbers.
@@ -82,6 +102,21 @@ Conflict of interest
 - **Afrikaans page (file page 9): dropped.** It duplicates the English page before it.
 
 **Pages to keep:** 1 (long title + preamble, if kept) and 6–54, excluding 9.
+
+## Cleaning plan for the extractor
+
+For each page kept:
+1. Save line 0 (the Gazette page number) as metadata, then remove the 5 header lines.
+2. Remove the trailing footer block (page number + line numbers), if there is one.
+3. Replace ligatures: `ﬁ` → `fi`, `ﬂ` → `fl`.
+4. Rejoin words hyphenated across line breaks (`administra-\ntive` → `administrative`).
+
+Across pages:
+
+5. Page 1: start at `ACT` (skip the explanatory note). Page 6: start at `CHAPTER 1` (skip the leftover TOC).
+6. Join the pages into one string, recording where each page starts, so chunks can carry `page_start` / `page_end` (Gazette page numbers).
+
+Test pages: 30 (section 45, typical body page) and 54 (end of the Act, section 115, `thisAct`).
 
 ## Open questions
 
