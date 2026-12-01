@@ -1,6 +1,8 @@
 """Clean the POPIA Act PDF into one JSON record per page.
 
 Rules come from docs/document-findings.md and were verified with scratch/page_checker.py.
+
+Run from the project root: uv run python -m ask_popia.page_cleaner
 """
 import json
 import re

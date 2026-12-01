@@ -1,14 +1,10 @@
 import json
 import re
 
+from ask_popia.jsonl import read_jsonl
+
 OUT_DIR = 'data/cleaned/popia-act-4-of-2013.chunks.jsonl'
 IN_DIR = 'data/cleaned/popia-act-4-of-2013.units.jsonl'
-
-def read_jsonl(file_path):
-  with open(file_path, "r", encoding="utf-8") as f:
-    for line in f:
-      if line.strip():  # Skip empty lines
-        yield json.loads(line)
 
 SECTION_START = re.compile(r"^(\d+)\.\s*(?=[A-Z(])")
 

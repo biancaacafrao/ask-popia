@@ -1,0 +1,52 @@
+# BM25 keyword search over the POPIA chunks, using bm25s: https://bm25s.github.io/
+import bm25s
+
+from ask_popia.jsonl import read_jsonl
+
+CHUNKS_PATH = "data/cleaned/popia-act-4-of-2013.chunks.jsonl"
+STOPWORDS = "en"  # same setting for the corpus and the questions
+
+chunks = list(read_jsonl(CHUNKS_PATH))
+
+# Index the chunk texts. No corpus= argument, so retrieve() returns positions in
+# `chunks`, and we can look up the full chunk (with its metadata) ourselves.
+corpus_tokens = bm25s.tokenize([chunk["text"] for chunk in chunks], stopwords=STOPWORDS, show_progress=False)
+retriever = bm25s.BM25()
+retriever.index(corpus_tokens, show_progress=False)
+
+
+def search(query, k=5):
+    """Return up to k (score, chunk) pairs, best first. Chunks with no matching words are left out."""
+    query_tokens = bm25s.tokenize(query, stopwords=STOPWORDS, show_progress=False)
+    positions, scores = retriever.retrieve(query_tokens, k=k, show_progress=False)
+    # Both arrays are 2D (one row per question); we only asked one question.
+    return [
+        (float(score), chunks[position])
+        for position, score in zip(positions[0], scores[0])
+        if score > 0
+    ]
+
+
+def describe(chunk):
+    pages = chunk["page_start"] if chunk["page_start"] == chunk["page_end"] else f"{chunk['page_start']}-{chunk['page_end']}"
+    section = f"s{chunk['section']}" if chunk["section"] is not None else "preamble"
+    return f"{section:>8}  {chunk['title'][:70]}  (p.{pages})"
+
+
+def main():
+    questions = [
+        "Can I send marketing emails without consent?",       # expect 69
+        "What must I do after a data breach?",                 # expect 22
+        "Can I process a child's personal information?",      # expect 34-35
+    ]
+    for question in questions:
+        print(f"\nQ: {question}")
+        results = search(question)
+        if not results:
+            print("   no matches")
+        for score, chunk in results:
+            print(f"  {score:5.2f}  {describe(chunk)}")
+
+
+if __name__ == "__main__":
+    main()
