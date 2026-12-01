@@ -44,5 +44,9 @@ Requires [uv](https://docs.astral.sh/uv/).
    ```
    uv run scratch/reflow.py
    ```
+4. Group the units into one chunk per section (plus one for the preamble), saved to `data/cleaned/popia-act-4-of-2013.chunks.jsonl`. Each chunk carries its section number, title, chapter, part, condition and page range, and its text starts with a context line such as `Section 19 — Security measures… (Condition 7 — Security Safeguards)`:
+   ```
+   uv run rag-pipeline/chunker.py
+   ```
 
-Both steps also write a `.txt` preview next to the `.jsonl` file for checking by eye. `data/cleaned/` is ignored by git, so re-run the steps to regenerate it.
+Run the steps in order: each one reads the previous step's output. Steps 2 and 3 also write a `.txt` preview next to the `.jsonl` file for checking by eye. `data/cleaned/` is ignored by git, so re-run the steps to regenerate it.
