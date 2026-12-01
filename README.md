@@ -27,3 +27,22 @@ The PDF is the Act as originally published, not a consolidated version. To check
 Regulations, exemptions and Information Regulator notices made under the Act (e.g. the 2018 Regulations and later amendments to them) do not change the Act's text, and are **not yet included** in the corpus.
 
 When you re-check, update the dates in the table above.
+
+## Getting started
+
+Requires [uv](https://docs.astral.sh/uv/).
+
+1. Install the dependencies (this creates the virtual environment in `.venv`):
+   ```
+   uv sync
+   ```
+2. Clean the PDF into one record per page, saved to `data/cleaned/popia-act-4-of-2013.jsonl`:
+   ```
+   uv run scratch/page_cleaner.py
+   ```
+3. Reflow the cleaned pages so each line is one unit (heading, section, subsection or paragraph), saved to `data/cleaned/popia-act-4-of-2013.units.jsonl`:
+   ```
+   uv run scratch/reflow.py
+   ```
+
+Both steps also write a `.txt` preview next to the `.jsonl` file for checking by eye. `data/cleaned/` is ignored by git, so re-run the steps to regenerate it.
