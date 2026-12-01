@@ -227,3 +227,6 @@ __marimo__/
 popia_corpus/
 # Downloaded POPIA documents (re-download with extract_popia_documents.py)
 popia_corpus/
+
+# Cleaned output (regenerate with scratch/page_cleaner.py)
+data/cleaned/

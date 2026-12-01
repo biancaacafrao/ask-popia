@@ -121,3 +121,20 @@ Test pages: 30 (section 45, typical body page) and 54 (end of the Act, section 1
 ## Open questions
 
 - **Preamble (page 1)**: keep it? It explains *why* the Act exists (the constitutional right to privacy, free flow of information), which is useful for "what is POPIA for?" questions. Section 2 ("Purpose of Act") covers similar ground. Keeping it as one small chunk costs little.
+
+## Reflowing lines (`scratch/reflow.py`)
+
+Joins lines that only wrap because of the printed page, so each line is one unit: heading, section start, subsection, paragraph, definition or bullet. Output: `data/cleaned/popia-act-4-of-2013.units.jsonl`, one `{"text", "page_start", "page_end"}` record per unit (1,199 units from 2,910 lines; 10 units cross a page break).
+
+Rules:
+- **New unit** if the line is a heading, follows a heading, or starts a section (`45.`).
+- **Marker lines** (`(2)`, `(a)`, `(iii)`, `‘‘term’’`, `●`) start a new unit only if the text before ends a unit (`. ; : — ,`, `or`, `and`). Otherwise they are wrapped cross-references like `subsection\n(1)`: 6 such cases, all correct.
+- **Marker alone on its line** (`(b)`) is joined with the line after it.
+- **Headings**: the line before each section start (section title), `CHAPTER n` / `Part X` / `Condition n` plus the line after (its title), and all-caps lines (`ACT`, `PREAMBLE`).
+- Section starts are only accepted **in sequence** (1, 2, 3…), so a wrapped line starting with a number can't be mistaken for one.
+
+Self-check: **all 115 sections found, in order.**
+
+Quirks found:
+- Section 110 is printed `110.The` (no space), so the section pattern allows an optional space.
+- **Known issue:** in section 112, the PDF is missing the `;` after `section 69(2)`, so paragraphs (f) and (g) are merged into one unit. Low impact because chunks will be per section; could be fixed by also checking paragraph letters are in sequence.
