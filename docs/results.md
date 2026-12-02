@@ -18,7 +18,9 @@ Retrieval experiments, newest at the bottom. Measured with `uv run python -m ask
 | 3 | + s1 split into one chunk per definition | 41% | 75% | 0.55 |
 | 4 | + one result per section | 41% | 75% | 0.55 |
 | 5 | + stemming (PyStemmer, English) | 44% | 72% | 0.57 |
-| 6 | **Embeddings** (bge-small-en-v1.5), instead of BM25 | 47% | **88%** | **0.64** |
+| 6 | **Embeddings** (bge-small-en-v1.5), instead of BM25 | 47% | **88%** | 0.64 |
+| 7 | **Hybrid**: BM25 (no stemming) + embeddings, RRF k=60 | 53% | 84% | 0.69 |
+| 8 | **Weighted hybrid**: embeddings weight 3, BM25 weight 1 | **59%** | **91%** | **0.73** |
 
 ## 1. BM25 baseline (2 Dec 2026)
 
@@ -126,8 +128,44 @@ Findings:
 - Reference question "What does section 72 say?" dropped to rank 5 (MRR 0.20): embeddings are weaker at exact terms like section numbers. → BM25's strength.
 - Scores are close together (0.62–0.71), so small wording changes can reorder results.
 
+## 7. Hybrid search, reciprocal rank fusion (2 Dec 2026)
+
+`ask_popia.hybrid.search`: full BM25 ranking (question-word stopwords, no stemming) + full embeddings ranking, fused with RRF (`1/(60 + rank)` summed over both), then one result per section.
+
+| Type | hit@1 | hit@5 | MRR |
+|---|---|---|---|
+| Act wording (8) | 75% | 100% | 0.88 |
+| Everyday (21) | 43% | 76% | 0.60 |
+| Definition (2) | 50% | 100% | 0.75 |
+| Reference (1) | 100% | 100% | 1.00 |
+
+Findings:
+- **Mixed vs embeddings:** best hit@1 (53%) and MRR (0.69) so far, but hit@5 down 88% → 84% (4 → 5 misses).
+- Got back BM25's wins: #9 (rank 6 → 2), "section 72" (5 → 1). Many questions moved up to rank 1.
+- Broke: #20 service providers (rank 1 → 15) and #15 report a company (5 → 8). In both, BM25 ranked the answer very low (66, 22), and RRF gives both methods equal say, so one bad ranking drags it down.
+- Still missing: #22, #25, #32 (both methods rank them low).
+
+## 8. Weighted RRF (2 Dec 2026)
+
+Each ranking contributes `weight / (60 + rank)`. BM25 weight fixed at 1; embedding weight swept. Now the default in `hybrid.search` (3.0).
+
+| Embedding weight | hit@1 | hit@5 | MRR | Misses |
+|---|---|---|---|---|
+| 1 (= exp. 7) | 53% | 84% | 0.69 | #15, #20, #22, #25, #32 |
+| 1.5 | 53% | 84% | 0.69 | same |
+| 2 | 59% | 84% | 0.73 | same |
+| **3** | **59%** | **91%** | **0.73** | #22, #25, #32 |
+| 4 | 59% | 91% | 0.73 | same |
+| 100 (≈ embeddings only) | 47% | 88% | 0.64 | #9, #22, #25, #32 |
+
+Findings:
+- **Best on every metric so far.** Keeps embeddings' wins (#15, #20 back in top 5) *and* BM25's (#9, "section 72").
+- Sanity check: weight 100 reproduces experiment 6 (embeddings only) exactly.
+- **Caveat: tuned on the eval set.** The weight was picked using the same 32 questions it's scored on, so 91% is optimistic. Needs fresh questions to confirm.
+- Remaining misses (#22 household use, #25 sue, #32 company outside SA) are low in both rankings: fusion can't fix what neither method finds.
+
 ## Next
 
-- Hybrid search: combine BM25 + embeddings (reciprocal rank fusion), to keep BM25's exact-term wins (#9, section numbers)
+- Write 10–15 new questions (not used for tuning) to check the 91% holds
 - Generation: answer from the top 5 chunks with citations
 - Embeddings / hybrid search

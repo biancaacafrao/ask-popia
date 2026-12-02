@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from fastembed import TextEmbedding
 
-from ask_popia.utils import describe, one_per_section, read_jsonl
+from ask_popia.utils import describe, one_per_section as fn_one_per_section, read_jsonl
 
 CHUNKS_PATH = "data/cleaned/popia-act-4-of-2013.chunks.jsonl"
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
@@ -33,13 +33,19 @@ matrix = np.load(OUT_PATH) if Path(OUT_PATH).exists() else create_embeddings(chu
 assert len(matrix) == len(chunks), "embeddings are out of date: re-run ask_popia.embeddings"
 
 
-def search(query, k=5):
-    """Return up to k (score, chunk) pairs, best first, one per section. Score = cosine similarity."""
+def search(query, k=5, one_per_section=True):
+    """Return up to k (score, chunk) pairs, best first. Score = cosine similarity.
+
+    one_per_section: keep only the best chunk from each section. Pass False to get
+    every chunk (hybrid search fuses the full rankings, then removes duplicates itself).
+    """
     query_vector = list(model.query_embed(query))[0]
     scores = matrix @ query_vector  # vectors are normalised, so dot product = cosine similarity
     order = np.argsort(scores)[::-1]  # argsort is low to high; reverse for best first
     ranked = [(float(scores[position]), chunks[position]) for position in order]
-    return one_per_section(ranked, k)
+    if not one_per_section:
+        return ranked[:k]
+    return fn_one_per_section(ranked, k)
 
 
 def main():
