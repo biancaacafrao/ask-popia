@@ -18,6 +18,7 @@ Retrieval experiments, newest at the bottom. Measured with `uv run python -m ask
 | 3 | + s1 split into one chunk per definition | 41% | 75% | 0.55 |
 | 4 | + one result per section | 41% | 75% | 0.55 |
 | 5 | + stemming (PyStemmer, English) | 44% | 72% | 0.57 |
+| 6 | **Embeddings** (bge-small-en-v1.5), instead of BM25 | 47% | **88%** | **0.64** |
 
 ## 1. BM25 baseline (2 Dec 2026)
 
@@ -106,9 +107,27 @@ Findings:
 - For RAG, **hit@5 matters most**: the LLM reads all top 5 chunks, so rank 1 vs rank 3 barely matters.
 - Remaining misses are vocabulary mismatch, which keyword tweaks can't fix: "data breach" / "security compromise", "service providers" / "operator", "sue" / "civil remedies", "based outside South Africa" / "not domiciled in the Republic".
 
+## 6. Embeddings (2 Dec 2026)
+
+`fastembed` with `BAAI/bge-small-en-v1.5` (384 dimensions, max 512 tokens), cosine similarity in numpy, one result per section. Same 149 chunks; `ask_popia.embeddings.search`.
+
+| Type | hit@1 | hit@5 | MRR |
+|---|---|---|---|
+| Act wording (8) | 62% | 100% | 0.78 |
+| Everyday (21) | 43% | 81% | 0.60 |
+| Definition (2) | 50% | 100% | 0.67 |
+| Reference (1) | 0% | 100% | 0.20 |
+
+Findings:
+- **Best result so far:** hit@5 88% (4 misses), vs 75% for BM25 (exp. 4). Everyday questions 62% → 81%.
+- Fixed vocabulary mismatches BM25 couldn't: #2 data breach (rank 9 → 2, finds s22 "security compromises"), #20 service providers (66 → 1, finds s21 "operator"), #5 overseas server (8 → 1), #15 report a company (22 → 5), #21 (6 → 2).
+- Broke one: #9 "find out what information a company holds about me" (rank 1 → 6).
+- Still missing: #22 household use (rank 26), #25 sue (rank 26), #32 company outside SA (rank 57).
+- Reference question "What does section 72 say?" dropped to rank 5 (MRR 0.20): embeddings are weaker at exact terms like section numbers. → BM25's strength.
+- Scores are close together (0.62–0.71), so small wording changes can reorder results.
+
 ## Next
 
-- Decide the `stem` default (hit@5 suggests off)
-- Embeddings / hybrid search for the vocabulary mismatches
+- Hybrid search: combine BM25 + embeddings (reciprocal rank fusion), to keep BM25's exact-term wins (#9, section numbers)
 - Generation: answer from the top 5 chunks with citations
 - Embeddings / hybrid search

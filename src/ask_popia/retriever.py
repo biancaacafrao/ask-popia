@@ -1,7 +1,7 @@
 # BM25 keyword search over the POPIA chunks, using bm25s: https://bm25s.github.io/
 import bm25s
 
-from ask_popia.utils import read_jsonl
+from ask_popia.utils import describe, one_per_section as fn_one_per_section, read_jsonl
 from bm25s.stopwords import STOPWORDS_EN
 import Stemmer
 
@@ -47,22 +47,7 @@ def search(query, k=5, stopwords=QUERY_STOPWORDS, one_per_section=True, stem=Tru
     if not one_per_section:
         return ranked[:k]
 
-    results = []
-    seen_sections = set()
-    for score, chunk in ranked:  # best first, so the first chunk kept per section is its best one
-        if chunk["section"] in seen_sections:
-            continue
-        seen_sections.add(chunk["section"])
-        results.append((score, chunk))
-        if len(results) == k:
-            break
-    return results
-
-
-def describe(chunk):
-    pages = chunk["page_start"] if chunk["page_start"] == chunk["page_end"] else f"{chunk['page_start']}-{chunk['page_end']}"
-    section = f"s{chunk['section']}" if chunk["section"] is not None else "preamble"
-    return f"{section:>8}  {chunk['title'][:70]}  (p.{pages})"
+    return fn_one_per_section(ranked, k)
 
 
 def main():
