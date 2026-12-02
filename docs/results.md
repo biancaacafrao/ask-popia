@@ -16,6 +16,7 @@ Retrieval experiments, newest at the bottom. Measured with `uv run python -m ask
 | 1 | BM25 baseline | 38% | 66% | 0.50 |
 | 2 | + question words removed from query | 38% | 78% | 0.53 |
 | 3 | + s1 split into one chunk per definition | 41% | 75% | 0.55 |
+| 4 | + one result per section | 41% | 75% | 0.55 |
 
 ## 1. BM25 baseline (2 Dec 2026)
 
@@ -69,8 +70,17 @@ Findings:
 - Broke: #5 (rank 11) and #21 (rank 6). Short definition chunks full of common words ("data", "information", "person") now **crowd the top 5**: #5's top 5 is `[69, 1, 1, 1, 24]`, #32's is `[1, 1, 46, 50, 1]`.
 - Several s1 chunks can take several top-5 slots, but they all count as the same section.
 
+## 4. One result per section (2 Dec 2026)
+
+`search(..., one_per_section=True)` (now the default): rank all chunks, keep only the best chunk from each section, then take the top k. Experiment 3: `one_per_section=False`.
+
+Findings:
+- **No change in any metric.** Kept anyway: the top 5 no longer repeats section 1, which matters for answers and citations.
+- #5 rank 11 → 8 and #20 rank 71 → 66: closer, but still outside the top 5.
+- #21 (rank 6) unchanged: its top 5 had no duplicates to remove.
+- Lesson: the duplicate s1 chunks weren't what pushed the misses out; other sections outrank them anyway.
+
 ## Next
 
-- Collapse results to one per section (so definitions can't fill the top 5)
 - Stemming
 - Embeddings / hybrid search

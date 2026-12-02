@@ -17,20 +17,36 @@ retriever = bm25s.BM25()
 retriever.index(corpus_tokens, show_progress=False)
 
 
-def search(query, k=5, stopwords=QUERY_STOPWORDS):
+def search(query, k=5, stopwords=QUERY_STOPWORDS, one_per_section=True):
     """Return up to k (score, chunk) pairs, best first. Chunks with no matching words are left out.
 
     stopwords: removed from the query. Defaults to the list with question words;
     pass stopwords=STOPWORDS to reproduce the baseline (experiment 1).
+    one_per_section: keep only the best-scoring chunk from each section, so the many
+    section 1 definition chunks can't fill the top k. Pass False to reproduce experiment 3.
     """
     query_tokens = bm25s.tokenize(query, stopwords=stopwords, show_progress=False)
-    positions, scores = retriever.retrieve(query_tokens, k=k, show_progress=False)
+    # Rank every chunk: if we only asked for k and then dropped duplicates, we'd end up with fewer than k.
+    positions, scores = retriever.retrieve(query_tokens, k=len(chunks), show_progress=False)
     # Both arrays are 2D (one row per question); we only asked one question.
-    return [
+    ranked = [
         (float(score), chunks[position])
         for position, score in zip(positions[0], scores[0])
         if score > 0
     ]
+    if not one_per_section:
+        return ranked[:k]
+
+    results = []
+    seen_sections = set()
+    for score, chunk in ranked:  # best first, so the first chunk kept per section is its best one
+        if chunk["section"] in seen_sections:
+            continue
+        seen_sections.add(chunk["section"])
+        results.append((score, chunk))
+        if len(results) == k:
+            break
+    return results
 
 
 def describe(chunk):
