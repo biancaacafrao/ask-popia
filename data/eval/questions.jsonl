@@ -1,0 +1,32 @@
+{"id": 1, "type": "everyday", "question": "Can I send marketing emails without consent?", "expected_sections": [69]}
+{"id": 2, "type": "everyday", "question": "What must I do after a data breach?", "expected_sections": [22]}
+{"id": 3, "type": "act_wording", "question": "Can I process a child's personal information?", "expected_sections": [34, 35]}
+{"id": 4, "type": "everyday", "question": "What is the maximum fine for breaking POPIA?", "expected_sections": [107, 109]}
+{"id": 5, "type": "everyday", "question": "Can I store customer data on a server overseas?", "expected_sections": [72]}
+{"id": 6, "type": "act_wording", "question": "What are the duties of an information officer?", "expected_sections": [55]}
+{"id": 7, "type": "everyday", "question": "How long am I allowed to keep people's records?", "expected_sections": [14]}
+{"id": 8, "type": "everyday", "question": "Can someone ask a company to delete their personal information?", "expected_sections": [24]}
+{"id": 9, "type": "everyday", "question": "How can I find out what information a company holds about me?", "expected_sections": [23]}
+{"id": 10, "type": "definition", "question": "What counts as special personal information?", "expected_sections": [26]}
+{"id": 11, "type": "everyday", "question": "Is medical information treated differently?", "expected_sections": [26, 32]}
+{"id": 12, "type": "reference", "question": "What does section 72 say?", "expected_sections": [72]}
+{"id": 13, "type": "definition", "question": "What is a responsible party?", "expected_sections": [1]}
+{"id": 14, "type": "act_wording", "question": "Does POPIA apply to journalistic purposes?", "expected_sections": [7]}
+{"id": 15, "type": "everyday", "question": "How do I report a company to the Information Regulator?", "expected_sections": [74, 75]}
+{"id": 16, "type": "everyday", "question": "Can a computer make a decision about me without a human involved?", "expected_sections": [71]}
+{"id": 17, "type": "act_wording", "question": "When can personal information be processed without consent?", "expected_sections": [11]}
+{"id": 18, "type": "everyday", "question": "Do I have to tell people why I'm collecting their details?", "expected_sections": [18]}
+{"id": 19, "type": "act_wording", "question": "Can personal information be collected from someone other than the data subject?", "expected_sections": [12]}
+{"id": 20, "type": "everyday", "question": "Do my service providers have to protect the customer data I give them?", "expected_sections": [20, 21]}
+{"id": 21, "type": "everyday", "question": "Can I use data I collected for one thing for a different purpose?", "expected_sections": [15]}
+{"id": 22, "type": "everyday", "question": "Does POPIA apply to my personal contacts list at home?", "expected_sections": [6]}
+{"id": 23, "type": "act_wording", "question": "Can information about a person's criminal behaviour be processed?", "expected_sections": [33]}
+{"id": 24, "type": "everyday", "question": "What happens if a company ignores an enforcement notice?", "expected_sections": [103]}
+{"id": 25, "type": "everyday", "question": "Can I sue a company for misusing my information?", "expected_sections": [99]}
+{"id": 26, "type": "everyday", "question": "Can my phone number be put in a public directory without asking me?", "expected_sections": [70]}
+{"id": 27, "type": "act_wording", "question": "Who appoints the members of the Information Regulator?", "expected_sections": [41]}
+{"id": 28, "type": "everyday", "question": "What are the conditions for processing personal information lawfully?", "expected_sections": [4]}
+{"id": 29, "type": "everyday", "question": "Do I need to keep customer details accurate and up to date?", "expected_sections": [16]}
+{"id": 30, "type": "everyday", "question": "What security do I need to protect personal information?", "expected_sections": [19]}
+{"id": 31, "type": "act_wording", "question": "When is it legal to transfer personal information to a third party in a foreign country?", "expected_sections": [72]}
+{"id": 32, "type": "everyday", "question": "Does POPIA apply to a company based outside South Africa?", "expected_sections": [3]}
