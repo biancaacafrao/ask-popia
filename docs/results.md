@@ -17,6 +17,7 @@ Retrieval experiments, newest at the bottom. Measured with `uv run python -m ask
 | 2 | + question words removed from query | 38% | 78% | 0.53 |
 | 3 | + s1 split into one chunk per definition | 41% | 75% | 0.55 |
 | 4 | + one result per section | 41% | 75% | 0.55 |
+| 5 | + stemming (PyStemmer, English) | 44% | 72% | 0.57 |
 
 ## 1. BM25 baseline (2 Dec 2026)
 
@@ -80,7 +81,34 @@ Findings:
 - #21 (rank 6) unchanged: its top 5 had no duplicates to remove.
 - Lesson: the duplicate s1 chunks weren't what pushed the misses out; other sections outrank them anyway.
 
+## 5. Stemming (2 Dec 2026)
+
+PyStemmer English stemmer on corpus and query (separate stemmed index). `search(..., stem=True)`; experiment 4: `stem=False`.
+
+| Type | hit@1 | hit@5 | MRR |
+|---|---|---|---|
+| Act wording (8) | 62% | 88% | 0.77 |
+| Everyday (21) | 38% | 62% | 0.49 |
+| Definition (2) | 50% | 100% | 0.67 |
+| Reference (1) | 0% | 100% | 0.50 |
+
+Findings:
+- **Mixed.** hit@1 and MRR up, hit@5 down (75% → 72%, 8 → 9 misses).
+- Helped: #21 "collected … purpose" rank 6 → 3 (`collected`/`collection` → `collect`); #18, #19, #28 moved up to rank 1–2.
+- Hurt: #17 (3 → 6) and #30 (5 → 7) dropped out of the top 5; #22 8 → 15.
+- Likely cause: the stemmer merges `personal` → `person` (and `information` → `inform`), making very common words even more common across chunks.
+- First attempt had the stemmed query searching the unstemmed index: hit@5 fell to 41% and some questions returned nothing. The eval caught it.
+
+## Where keyword search stands
+
+- Best hit@5: **78%** (experiment 2). Best hit@1 / MRR: **44% / 0.57** (experiment 5).
+- Experiments 3–5 each moved hit@5 by about one question either way. With 32 questions, that's within noise.
+- For RAG, **hit@5 matters most**: the LLM reads all top 5 chunks, so rank 1 vs rank 3 barely matters.
+- Remaining misses are vocabulary mismatch, which keyword tweaks can't fix: "data breach" / "security compromise", "service providers" / "operator", "sue" / "civil remedies", "based outside South Africa" / "not domiciled in the Republic".
+
 ## Next
 
-- Stemming
+- Decide the `stem` default (hit@5 suggests off)
+- Embeddings / hybrid search for the vocabulary mismatches
+- Generation: answer from the top 5 chunks with citations
 - Embeddings / hybrid search

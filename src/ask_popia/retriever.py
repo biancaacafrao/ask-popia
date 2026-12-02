@@ -3,11 +3,13 @@ import bm25s
 
 from ask_popia.utils import read_jsonl
 from bm25s.stopwords import STOPWORDS_EN
+import Stemmer
 
 CHUNKS_PATH = "data/cleaned/popia-act-4-of-2013.chunks.jsonl"
 STOPWORDS = "en"  # same setting for the corpus and the questions
 QUERY_STOPWORDS = list(STOPWORDS_EN) + ["what", "how", "when", "can", "do", "does", "must", "i", "my"]
 
+stemmer = Stemmer.Stemmer("english")
 chunks = list(read_jsonl(CHUNKS_PATH))
 
 # Index the chunk texts. No corpus= argument, so retrieve() returns positions in
@@ -16,18 +18,26 @@ corpus_tokens = bm25s.tokenize([chunk["text"] for chunk in chunks], stopwords=ST
 retriever = bm25s.BM25()
 retriever.index(corpus_tokens, show_progress=False)
 
+# Stemmed retriever: the same chunks, indexed with stemmed tokens ("collected" -> "collect").
+# A stemmed query must be searched against this index, never the unstemmed one.
+stemmed_corpus_tokens = bm25s.tokenize([chunk["text"] for chunk in chunks], stopwords=STOPWORDS, show_progress=False, stemmer=stemmer)
+stemmed_retriever = bm25s.BM25()
+stemmed_retriever.index(stemmed_corpus_tokens, show_progress=False)
 
-def search(query, k=5, stopwords=QUERY_STOPWORDS, one_per_section=True):
+def search(query, k=5, stopwords=QUERY_STOPWORDS, one_per_section=True, stem=True):
     """Return up to k (score, chunk) pairs, best first. Chunks with no matching words are left out.
 
     stopwords: removed from the query. Defaults to the list with question words;
     pass stopwords=STOPWORDS to reproduce the baseline (experiment 1).
     one_per_section: keep only the best-scoring chunk from each section, so the many
     section 1 definition chunks can't fill the top k. Pass False to reproduce experiment 3.
+    stem: stem the query and search the stemmed index (experiment 5). Pass False to
+    reproduce experiment 4 (unstemmed query and index).
     """
-    query_tokens = bm25s.tokenize(query, stopwords=stopwords, show_progress=False)
+    query_stemmer = stemmer if stem else None
+    query_tokens = bm25s.tokenize(query, stopwords=stopwords, show_progress=False, stemmer=query_stemmer)
     # Rank every chunk: if we only asked for k and then dropped duplicates, we'd end up with fewer than k.
-    positions, scores = retriever.retrieve(query_tokens, k=len(chunks), show_progress=False)
+    positions, scores = stemmed_retriever.retrieve(query_tokens, k=len(chunks), show_progress=False) if stem else retriever.retrieve(query_tokens, k=len(chunks), show_progress=False)
     # Both arrays are 2D (one row per question); we only asked one question.
     ranked = [
         (float(score), chunks[position])
