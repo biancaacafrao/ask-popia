@@ -4,11 +4,12 @@ Rules come from docs/document-findings.md and were verified with scratch/page_ch
 
 Run from the project root: uv run python -m ask_popia.page_cleaner
 """
-import json
 import re
 from pathlib import Path
 
 import pymupdf
+
+from ask_popia.utils import write_jsonl
 
 RAW_PATH = Path("data/raw/popia-act-4-of-2013.pdf")
 OUT_DIR = Path("data/cleaned")
@@ -81,9 +82,7 @@ def main():
 
     records = [clean_page(doc[i]) for i in PAGES_TO_KEEP]
 
-    with open(JSONL_PATH, "w", encoding="utf-8") as f:
-        for record in records:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    write_jsonl(JSONL_PATH, records)
 
     with open(PREVIEW_PATH, "w", encoding="utf-8") as f:
         for record in records:

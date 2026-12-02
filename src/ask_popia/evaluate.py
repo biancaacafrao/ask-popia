@@ -10,7 +10,7 @@ Metrics (a question counts as a hit if ANY of its expected sections is found):
 """
 from collections import defaultdict
 
-from ask_popia.jsonl import read_jsonl
+from ask_popia.utils import read_jsonl
 from ask_popia.retriever import chunks, search
 
 QUESTIONS_PATH = "data/eval/questions.jsonl"

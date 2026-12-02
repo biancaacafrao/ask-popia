@@ -1,7 +1,6 @@
-import json
 import re
 
-from ask_popia.jsonl import read_jsonl
+from ask_popia.utils import read_jsonl, write_jsonl
 
 OUT_DIR = 'data/cleaned/popia-act-4-of-2013.chunks.jsonl'
 IN_DIR = 'data/cleaned/popia-act-4-of-2013.units.jsonl'
@@ -152,9 +151,7 @@ def context_line(chunk):
 def main():
   chunks = create_chunks()
 
-  with open(OUT_DIR, "w", encoding="utf-8") as f:
-    for chunk in chunks:
-      f.write(json.dumps(chunk, ensure_ascii=False) + "\n")
+  write_jsonl(OUT_DIR, chunks)
 
   # Section 1 now has many chunks, so check the distinct sections, in order.
   sections = list(dict.fromkeys(c["section"] for c in chunks if c["section"] is not None))

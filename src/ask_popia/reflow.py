@@ -6,9 +6,10 @@ Output: data/cleaned/popia-act-4-of-2013.units.jsonl  one record per unit   {"te
 A unit is a heading, a section start, a subsection, a paragraph, a definition or a bullet.
 Lines that are just the printed page wrapping get joined onto the unit before them.
 """
-import json
 import re
 from pathlib import Path
+
+from ask_popia.utils import read_jsonl, write_jsonl
 
 PAGES_PATH = Path("data/cleaned/popia-act-4-of-2013.jsonl")
 UNITS_PATH = Path("data/cleaned/popia-act-4-of-2013.units.jsonl")
@@ -28,11 +29,10 @@ UNIT_ENDINGS = (".", ";", ":", "—", ",", " or", " and")
 def load_lines():
     """All lines of the document, in order, each tagged with its Gazette page."""
     lines = []
-    with open(PAGES_PATH, encoding="utf-8") as f:
-        for record in map(json.loads, f):
-            for text in record["text"].splitlines():
-                if text.strip():
-                    lines.append({"text": text.strip(), "page": record["page"]})
+    for record in read_jsonl(PAGES_PATH):
+        for text in record["text"].splitlines():
+            if text.strip():
+                lines.append({"text": text.strip(), "page": record["page"]})
     return lines
 
 
@@ -101,9 +101,7 @@ def main():
     lines = load_lines()
     units, sections = reflow(lines)
 
-    with open(UNITS_PATH, "w", encoding="utf-8") as f:
-        for unit in units:
-            f.write(json.dumps(unit, ensure_ascii=False) + "\n")
+    write_jsonl(UNITS_PATH, units)
 
     with open(PREVIEW_PATH, "w", encoding="utf-8") as f:
         for unit in units:

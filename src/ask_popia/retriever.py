@@ -1,7 +1,7 @@
 # BM25 keyword search over the POPIA chunks, using bm25s: https://bm25s.github.io/
 import bm25s
 
-from ask_popia.jsonl import read_jsonl
+from ask_popia.utils import read_jsonl
 from bm25s.stopwords import STOPWORDS_EN
 
 CHUNKS_PATH = "data/cleaned/popia-act-4-of-2013.chunks.jsonl"
