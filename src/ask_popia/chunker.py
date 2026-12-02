@@ -19,18 +19,50 @@ CHAPTER_HEADING = re.compile(r"^CHAPTER \d+$")
 PART_HEADING = re.compile(r"^Part [A-Z]$")
 CONDITION_HEADING = re.compile(r"^Condition \d+$")  # only in Chapter 3, Part A
 
+# A definition in section 1 starts with the term in double single-quotes:
+# "‘‘responsible party’’ means a public or private body ..."
+DEFINITION_START = re.compile(r"^‘‘(.+?)’’")
 
-def new_chunk(section, title, page, chapter=None, part=None, condition=None):
+
+def new_chunk(section, title, page, chapter=None, part=None, condition=None, term=None):
   return {
     "title": title,
     "chapter": chapter,
     "part": part,
     "condition": condition,
     "section": section,
+    "term": term,     # only set for definition chunks (section 1)
     "page_start": page,
     "page_end": page,
-    "texts": [],      # unit texts; joined into "text" at the end (hint 4)
+    "units": [],      # {"text", "page_start", "page_end"}; joined into "text" at the end
   }
+
+
+def split_definitions(chunk):
+  """Split the section 1 chunk into one chunk per defined term.
+
+  The units before the first definition (the "Definitions" title and
+  "1. In this Act, unless the context indicates otherwise—") are dropped:
+  each definition chunk gets its own context line instead.
+  """
+  definition_chunks = []
+  for unit in chunk["units"]:
+    match = DEFINITION_START.match(unit["text"])
+    if match:
+      term = match.group(1)
+      definition_chunks.append(new_chunk(
+        section=chunk["section"],
+        title=f"Definition: {term}",
+        page=unit["page_start"],
+        chapter=chunk["chapter"],
+        part=chunk["part"],
+        condition=chunk["condition"],
+        term=term,
+      ))
+    if definition_chunks:  # units before the first definition are skipped
+      definition_chunks[-1]["units"].append(unit)
+      definition_chunks[-1]["page_end"] = unit["page_end"]
+  return definition_chunks
 
 
 def create_chunks():
@@ -82,23 +114,35 @@ def create_chunks():
       )
       expected_section += 1
 
-    current_chunk["texts"].append(text)
+    current_chunk["units"].append(
+      {"text": text, "page_start": unit["page_start"], "page_end": unit["page_end"]}
+    )
     current_chunk["page_end"] = unit["page_end"]
 
   chunks.append(current_chunk)  # don't forget the last one
 
+  # Section 1 (Definitions) is one huge chunk; split it into one chunk per defined term.
+  split = []
   for chunk in chunks:
-    texts = chunk.pop("texts")
-    if chunk["section"] is not None:
+    split.extend(split_definitions(chunk) if chunk["section"] == 1 else [chunk])
+
+  for chunk in split:
+    texts = [unit["text"] for unit in chunk.pop("units")]
+    if chunk["term"] is not None:
+      # Definition chunks have no title line, so add the context line in front.
+      texts.insert(0, context_line(chunk))
+    elif chunk["section"] is not None:
       # Replace the bare title line with a context line, so searches for the section
       # number or the condition name match this chunk too, e.g.
       # "Section 19 — Security measures on integrity and confidentiality of personal information (Condition 7 — Security Safeguards)"
       texts[0] = context_line(chunk)
     chunk["text"] = "\n".join(texts)
-  return chunks
+  return split
 
 
 def context_line(chunk):
+  if chunk["term"] is not None:
+    return f"Section {chunk['section']} — Definition: {chunk['term']}"
   line = f"Section {chunk['section']} — {chunk['title']}"
   if chunk["condition"]:
     line += f" ({chunk['condition']})"
@@ -112,8 +156,10 @@ def main():
     for chunk in chunks:
       f.write(json.dumps(chunk, ensure_ascii=False) + "\n")
 
-  sections = [c["section"] for c in chunks if c["section"] is not None]
-  print(f"{len(chunks)} chunks ({len(sections)} sections, in order 1..115: {sections == list(range(1, 116))})")
+  # Section 1 now has many chunks, so check the distinct sections, in order.
+  sections = list(dict.fromkeys(c["section"] for c in chunks if c["section"] is not None))
+  definitions = [c for c in chunks if c["term"] is not None]
+  print(f"{len(chunks)} chunks ({len(definitions)} definitions; {len(sections)} sections, in order 1..115: {sections == list(range(1, 116))})")
   print(f"wrote {OUT_DIR}")
 
   section_45 = next(c for c in chunks if c["section"] == 45)

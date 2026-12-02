@@ -14,6 +14,8 @@ Retrieval experiments, newest at the bottom. Measured with `uv run python -m ask
 | # | Experiment | hit@1 | hit@5 | MRR |
 |---|---|---|---|---|
 | 1 | BM25 baseline | 38% | 66% | 0.50 |
+| 2 | + question words removed from query | 38% | 78% | 0.53 |
+| 3 | + s1 split into one chunk per definition | 41% | 75% | 0.55 |
 
 ## 1. BM25 baseline (2 Dec 2026)
 
@@ -32,8 +34,43 @@ Findings:
 - **Near misses (rank 6–8):** #5, #17, #21, #22, #30.
 - **Vocabulary mismatch** (keyword search can't fix): "data breach" vs "security compromise" (#2), "service providers" vs "operator" (#20), "sue" vs "civil remedies" (#25, never returned), "based outside South Africa" vs "not domiciled in the Republic" (#32).
 
+## 2. Question words removed from the query (2 Dec 2026)
+
+Query stopwords = bm25s English list + `what, how, when, can, do, does, must, i, my`. Corpus unchanged. Now the default in `search()`; baseline: `search(q, k, stopwords=STOPWORDS)`.
+
+| Type | hit@1 | hit@5 | MRR |
+|---|---|---|---|
+| Act wording (8) | 62% | 100% | 0.76 |
+| Everyday (21) | 33% | 71% | 0.47 |
+| Definition (2) | 0% | 50% | 0.26 |
+| Reference (1) | 0% | 100% | 0.50 |
+
+Findings:
+- hit@5 66% → 78% (11 → 7 misses). hit@1 unchanged.
+- Fixed near misses #5, #17, #21, #30. #2 (data breach) rank 17 → 9: s88 no longer wins.
+- #13 "What is a responsible party?" still rank ~41: the term is in almost every section, and the definition is buried in s1 (largest chunk). → Split s1 per definition.
+- #32 rank 40 → never returned: "does" was its only match. Removing words can hurt too.
+- Remaining misses are mostly vocabulary mismatch (#2, #20, #25, #32).
+
+## 3. Section 1 split into one chunk per definition (2 Dec 2026)
+
+34 definition chunks replace the single s1 chunk (149 chunks total). Each starts with `Section 1 — Definition: <term>`; largest is now ~1,350 chars (s1 was ~8,800). The intro line "1. In this Act, unless the context indicates otherwise—" is dropped. Query stopwords as in experiment 2.
+
+| Type | hit@1 | hit@5 | MRR |
+|---|---|---|---|
+| Act wording (8) | 75% | 100% | 0.82 |
+| Everyday (21) | 29% | 62% | 0.44 |
+| Definition (2) | 50% | 100% | 0.67 |
+| Reference (1) | 0% | 100% | 0.50 |
+
+Findings:
+- **Mixed.** hit@1 and MRR up, hit@5 down (78% → 75%, 7 → 8 misses).
+- Fixed: #13 "What is a responsible party?" (rank ~41 → in top 5). Definition questions 50% → 100% hit@5.
+- Broke: #5 (rank 11) and #21 (rank 6). Short definition chunks full of common words ("data", "information", "person") now **crowd the top 5**: #5's top 5 is `[69, 1, 1, 1, 24]`, #32's is `[1, 1, 46, 50, 1]`.
+- Several s1 chunks can take several top-5 slots, but they all count as the same section.
+
 ## Next
 
-- Remove question words from queries
+- Collapse results to one per section (so definitions can't fill the top 5)
 - Stemming
 - Embeddings / hybrid search

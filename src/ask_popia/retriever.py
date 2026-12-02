@@ -2,9 +2,11 @@
 import bm25s
 
 from ask_popia.jsonl import read_jsonl
+from bm25s.stopwords import STOPWORDS_EN
 
 CHUNKS_PATH = "data/cleaned/popia-act-4-of-2013.chunks.jsonl"
 STOPWORDS = "en"  # same setting for the corpus and the questions
+QUERY_STOPWORDS = list(STOPWORDS_EN) + ["what", "how", "when", "can", "do", "does", "must", "i", "my"]
 
 chunks = list(read_jsonl(CHUNKS_PATH))
 
@@ -15,9 +17,13 @@ retriever = bm25s.BM25()
 retriever.index(corpus_tokens, show_progress=False)
 
 
-def search(query, k=5):
-    """Return up to k (score, chunk) pairs, best first. Chunks with no matching words are left out."""
-    query_tokens = bm25s.tokenize(query, stopwords=STOPWORDS, show_progress=False)
+def search(query, k=5, stopwords=QUERY_STOPWORDS):
+    """Return up to k (score, chunk) pairs, best first. Chunks with no matching words are left out.
+
+    stopwords: removed from the query. Defaults to the list with question words;
+    pass stopwords=STOPWORDS to reproduce the baseline (experiment 1).
+    """
+    query_tokens = bm25s.tokenize(query, stopwords=stopwords, show_progress=False)
     positions, scores = retriever.retrieve(query_tokens, k=k, show_progress=False)
     # Both arrays are 2D (one row per question); we only asked one question.
     return [
